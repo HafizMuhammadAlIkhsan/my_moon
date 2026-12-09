@@ -255,7 +255,7 @@
       }
 
       // =========================================================
-      // 2. MESH BUKET LILY + TULIP (DIPERTAHANKAN & DIPERBESAR)
+      // 2. MESH BUKET LILY + TULIP (DIPERTAHANKAN & DIPERBESAR + SHINING)
       // =========================================================
       const FLOWER_SCALE = 1.24;
       const FLOWER_Y_OFF = 0.14;
@@ -264,10 +264,30 @@
         const posList = [];
         const colList = [];
         const emList  = [];
+        const headGroupList = [];
         const tris    = [];
         const parts   = [];
+        const glints  = [];
 
-        function addGrid(uSteps, vSteps, colorFn, emFn, closedV) {
+        let glintSeq = 1;
+        function glintHash(n) {
+          const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+          return x - Math.floor(x);
+        }
+        function addGlint(vi, colorType, sizeBase) {
+          const h1 = glintHash(glintSeq++);
+          const h2 = glintHash(glintSeq++);
+          const h3 = glintHash(glintSeq++);
+          glints.push({
+            vi: vi,
+            phase: h1 * TAU,
+            speed: 1.8 + h2 * 1.9,
+            size: (sizeBase || 0.9) + h3 * 0.45,
+            colorType: colorType // 0=putih berlian, 1=pink lembut, 2=emas hangat
+          });
+        }
+
+        function addGrid(uSteps, vSteps, colorFn, emFn, closedV, headGrp) {
           const startV = posList.length / 3;
           const colsG = vSteps + 1;
           for (let iu = 0; iu <= uSteps; iu++) {
@@ -278,6 +298,7 @@
               const c = colorFn(u, v);
               colList.push(c[0], c[1], c[2]);
               emList.push(emFn ? emFn(u, v) : 0.12);
+              headGroupList.push(headGrp || 0);
             }
           }
           for (let iu = 0; iu < uSteps; iu++) {
@@ -319,7 +340,7 @@
             return [cr, cg, cb];
           }, function (u) {
             return 0.18 + 0.08 * u;
-          }, false);
+          }, false, 1);
 
           parts.push({
             kind: 'lilyPetal',
@@ -330,26 +351,36 @@
             isOuter: isOuter,
             k: k
           });
+
+          const colsG = vSteps + 1;
+          addGlint(startV + 5 * colsG + 4, 1, 0.85);
+          addGlint(startV + 8 * colsG + 1, 0, 0.85);
+          addGlint(startV + 9 * colsG + 7, 0, 0.85);
+          addGlint(startV + 12 * colsG + 4, 1, 0.90);
+          addGlint(startV + 14 * colsG + 4, 0, 0.95);
         }
 
         for (let s = 0; s < 6; s++) {
           const ang = (s / 6) * TAU + 0.18 + Math.PI / 6;
           const fStart = addGrid(10, 4, function (u) {
             return [lerp(185, 245, u), lerp(235, 245, u), lerp(165, 200, u)];
-          }, function () { return 0.25; }, true);
+          }, function () { return 0.25; }, true, 1);
           parts.push({ kind: 'lilyFilament', startV: fStart, uSteps: 10, vSteps: 4, ang: ang });
 
           const aStart = addGrid(6, 6, function (u) {
             const g = Math.sin(u * Math.PI);
             return [255, lerp(168, 224, g), lerp(36, 95, g)];
-          }, function () { return 0.58; }, true);
+          }, function () { return 0.58; }, true, 1);
           parts.push({ kind: 'lilyAnther', startV: aStart, uSteps: 6, vSteps: 6, ang: ang });
+
+          addGlint(aStart + 3 * 7 + 2, 2, 1.05);
         }
 
         const pistilStart = addGrid(10, 4, function (u) {
           return u > 0.82 ? [255, 232, 128] : [188, 238, 165];
-        }, function (u) { return u > 0.82 ? 0.48 : 0.25; }, true);
+        }, function (u) { return u > 0.82 ? 0.48 : 0.25; }, true, 1);
         parts.push({ kind: 'lilyPistil', startV: pistilStart, uSteps: 10, vSteps: 4 });
+        addGlint(pistilStart + 9 * 5 + 2, 2, 1.15);
 
         // --- B. BUNGA TULIP (Kanan, 6 Kelopak Cawan Rose-Pink Bersebelahan) ---
         const tulipHead = [0.68, 0.22, 0.02];
@@ -373,7 +404,7 @@
             return [255, lerp(134, 206, f), lerp(182, 232, f)];
           }, function (u) {
             return 0.16 + 0.09 * u;
-          }, false);
+          }, false, 2);
 
           parts.push({
             kind: 'tulipPetal',
@@ -383,19 +414,27 @@
             pAngle: pAngle,
             isOuter: isOuter
           });
+
+          const colsG = vSteps + 1;
+          addGlint(startV + 6 * colsG + 4, 1, 0.85);
+          addGlint(startV + 10 * colsG + 2, 0, 0.85);
+          addGlint(startV + 11 * colsG + 6, 1, 0.88);
+          addGlint(startV + 13 * colsG + 4, 0, 0.95);
         }
 
         const tulipCoreStart = addGrid(6, 8, function (u) {
           return [255, lerp(185, 232, u), lerp(65, 135, u)];
-        }, function () { return 0.42; }, true);
+        }, function () { return 0.42; }, true, 2);
         parts.push({ kind: 'tulipCore', startV: tulipCoreStart, uSteps: 6, vSteps: 8 });
+        addGlint(tulipCoreStart + 4 * 9 + 2, 2, 1.05);
+        addGlint(tulipCoreStart + 5 * 9 + 6, 2, 1.00);
 
         // --- C. TANGKAI & DAUN HIJAU (Tanpa Ikatan) ---
         function addStaticStem(p0, p1, p2, radius, segs, rings, baseCol) {
           const startV = addGrid(segs, rings, function (u) {
             const s = 0.76 + 0.28 * u;
             return [baseCol[0] * s, baseCol[1] * s, baseCol[2] * s];
-          }, function () { return 0.10; }, true);
+          }, function () { return 0.10; }, true, 0);
 
           parts.push({
             kind: 'stem',
@@ -419,7 +458,7 @@
               clamp(baseCol[1] * s, 0, 255),
               clamp(baseCol[2] * s, 0, 255)
             ];
-          }, function () { return 0.10; }, false);
+          }, function () { return 0.10; }, false, 0);
 
           parts.push({
             kind: 'leaf',
@@ -444,6 +483,7 @@
         const nor = new Float32Array(posList.length);
         const col = new Float32Array(colList);
         const em  = new Float32Array(emList);
+        const headGroup = new Uint8Array(headGroupList);
         const triArr = new Uint32Array(tris);
 
         function setScaledPos(idx, x, y, z) {
@@ -677,6 +717,8 @@
           nor: nor,
           col: col,
           em: em,
+          headGroup: headGroup,
+          glints: glints,
           tris: triArr,
           vCount: pos.length / 3,
           budPos: budPos,
@@ -920,6 +962,13 @@
       const CAM_DIST = 6.2;
       const LX = -0.28, LY = 0.45, LZ = 0.85;
 
+      const LILY_CX = -0.56 * FLOWER_SCALE;
+      const LILY_CY = 0.56 * FLOWER_SCALE + FLOWER_Y_OFF;
+      const LILY_CZ = 0.12 * FLOWER_SCALE;
+      const TULIP_CX = 0.68 * FLOWER_SCALE;
+      const TULIP_CY = 0.54 * FLOWER_SCALE + FLOWER_Y_OFF;
+      const TULIP_CZ = 0.02 * FLOWER_SCALE;
+
       function rasterizeMesh(mesh, scale, opts, cosY, sinY, cosP, sinP, focal, cx, cy) {
         const pos = mesh.pos;
         const nor = mesh.nor;
@@ -930,6 +979,10 @@
         const isHeart = opts.isHeart;
         const doubleSided = opts.doubleSided;
         const coreDist = mesh.coreDist;
+        const headGroup = mesh.headGroup;
+        const elapsed = opts.elapsed || 0;
+        const bloomVal = opts.bloom || 0;
+        const flowerPulse = 0.5 + 0.5 * Math.sin(elapsed * 2.8);
 
         for (let i = 0; i < vCount; i++) {
           const i3 = i * 3;
@@ -1000,14 +1053,28 @@
           } else {
             const spec = Math.pow(diff, 10) * 0.35;
             const rim = Math.pow(1 - clamp(Math.abs(rnz2), 0, 1), 2.4) * 0.24;
-            const lum = clamp(0.18 + diff * 0.72 + spec + rim + em[i], 0.16, 1.38);
-            const sw = spec * 150;
+
+            // Gelombang cahaya shining dari pusat bunga Lily & Tulip merambat ke kelopak
+            let shineBoost = 0;
+            const hg = headGroup ? headGroup[i] : 0;
+            if (hg > 0) {
+              const cxH = hg === 1 ? LILY_CX : TULIP_CX;
+              const cyH = hg === 1 ? LILY_CY : TULIP_CY;
+              const czH = hg === 1 ? LILY_CZ : TULIP_CZ;
+              const rRad = Math.hypot(vx - cxH, vy - cyH, vz - czH);
+              const wave = Math.pow(0.5 + 0.5 * Math.sin(rRad * 3.1 - elapsed * 3.6 + (hg === 2 ? 1.4 : 0)), 4) * (0.28 + 0.14 * bloomVal);
+              const centerAura = Math.exp(-rRad * rRad * 1.8) * (0.14 + 0.22 * flowerPulse);
+              shineBoost = wave + centerAura;
+            }
+
+            const lum = clamp(0.18 + diff * 0.72 + spec + rim + em[i] + shineBoost, 0.16, 1.44);
+            const sw = spec * 150 + shineBoost * 95;
 
             pLum[i] = lum;
-            pPulse[i] = 0;
+            pPulse[i] = hg > 0 ? clamp(shineBoost * 1.85, 0, 1) : 0;
             pR[i] = clamp(col[i3] * lum + sw, 0, 255);
-            pG[i] = clamp(col[i3 + 1] * lum + sw, 0, 255);
-            pB[i] = clamp(col[i3 + 2] * lum + sw, 0, 255);
+            pG[i] = clamp(col[i3 + 1] * lum + sw * 0.94, 0, 255);
+            pB[i] = clamp(col[i3 + 2] * lum + sw * 0.98, 0, 255);
           }
         }
 
@@ -1023,6 +1090,8 @@
           const x0 = pX[i0], y0 = pY[i0];
           const x1 = pX[i1], y1 = pY[i1];
           const x2 = pX[i2], y2 = pY[i2];
+
+          const isHeadTri = !isHeart && headGroup && (headGroup[i0] > 0 || headGroup[i1] > 0 || headGroup[i2] > 0);
 
           const denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
           if (Math.abs(denom) < 0.0005) {
@@ -1102,13 +1171,37 @@
                 bufPulse[idx] = pulseVal > 0.22 ? clamp((pulseVal * 255) | 0, 0, 255) : 0;
               } else {
                 bufDepth[idx] = iz;
-                const r4 = clamp(((w0 * pR[i0] + w1 * pR[i1] + w2 * pR[i2]) / 17) | 0, 0, 15);
-                const g4 = clamp(((w0 * pG[i0] + w1 * pG[i1] + w2 * pG[i2]) / 17) | 0, 0, 15);
-                const b4 = clamp(((w0 * pB[i0] + w1 * pB[i1] + w2 * pB[i2]) / 17) | 0, 0, 15);
+                let rr = w0 * pR[i0] + w1 * pR[i1] + w2 * pR[i2];
+                let gg = w0 * pG[i0] + w1 * pG[i1] + w2 * pG[i2];
+                let bb = w0 * pB[i0] + w1 * pB[i1] + w2 * pB[i2];
+                const shVal = w0 * pPulse[i0] + w1 * pPulse[i1] + w2 * pPulse[i2];
 
-                bufChar[idx] = SHADE_CODES[clamp((lum * 0.88 * shadeMax) | 0, 1, shadeMax)];
+                // Kedipan kilau berlian di sel permukaan kelopak & sari bunga
+                let twinkle = 0;
+                if (isHeadTri) {
+                  const h = (((gx + 13) * 73856093) ^ ((gy + 29) * 19349663)) >>> 0;
+                  if ((h & 7) === 0) {
+                    const ph = (h >>> 4) * 0.019;
+                    const sp = 2.6 + ((h >>> 12) & 15) * 0.22;
+                    twinkle = Math.pow(0.5 + 0.5 * Math.sin(elapsed * sp + ph), 12);
+                  }
+                }
+
+                if (twinkle > 0.30) {
+                  rr = lerp(rr, 255, twinkle);
+                  gg = lerp(gg, 255, twinkle * 0.96);
+                  bb = lerp(bb, 255, twinkle * 0.98);
+                  bufChar[idx] = twinkle > 0.68 ? 42 : 43; // '*' atau '+'
+                  bufPulse[idx] = clamp(Math.round((twinkle * 0.95 + shVal * 0.4) * 255), 0, 255);
+                } else {
+                  bufChar[idx] = SHADE_CODES[clamp((lum * 0.88 * shadeMax) | 0, 1, shadeMax)];
+                  bufPulse[idx] = isHeadTri && shVal > 0.28 ? clamp(Math.round(shVal * 185), 0, 255) : 0;
+                }
+
+                const r4 = clamp((rr / 17) | 0, 0, 15);
+                const g4 = clamp((gg / 17) | 0, 0, 15);
+                const b4 = clamp((bb / 17) | 0, 0, 15);
                 bufCol[idx] = (r4 << 8) | (g4 << 4) | b4;
-                bufPulse[idx] = 0;
               }
             }
           }
@@ -1237,6 +1330,8 @@
             {
               isHeart: false,
               doubleSided: true,
+              elapsed: elapsed,
+              bloom: clamp(bloom, 0, 1),
               shimmerTick: 0,
               introFill: 1.0
             },
@@ -1327,7 +1422,7 @@
           }
         }
 
-        // --- B. Gambar Karakter ASCII Tajam & Lapisan Pendar Gelombang Detak ---
+        // --- B. Gambar Karakter ASCII Tajam & Lapisan Pendar Gelombang Detak / Shining ---
         mCtx.clearRect(0, 0, vw, vh);
         mCtx.font = 'bold ' + (cellH | 0) + 'px Consolas, "Courier New", monospace';
         mCtx.textBaseline = 'top';
@@ -1357,9 +1452,15 @@
               const row = (idx / cols) | 0;
               const colIdx = idx - row * cols;
               const a = ((pv - 65) / 190) * 0.72;
-              pCtx.fillStyle = pv > 185
-                ? ('rgba(255,155,232,' + a.toFixed(2) + ')')
-                : ('rgba(255,58,168,' + a.toFixed(2) + ')');
+              if (mode === 'flower') {
+                pCtx.fillStyle = pv > 180
+                  ? ('rgba(255,250,255,' + a.toFixed(2) + ')')
+                  : ('rgba(255,208,236,' + (a * 0.65).toFixed(2) + ')');
+              } else {
+                pCtx.fillStyle = pv > 185
+                  ? ('rgba(255,155,232,' + a.toFixed(2) + ')')
+                  : ('rgba(255,58,168,' + a.toFixed(2) + ')');
+              }
               pCtx.fillRect(colIdx * cellW * pxScale, row * cellH * pyScale, prW, prH);
             }
           }
@@ -1376,6 +1477,115 @@
             const colIdx = idx - row * cols;
             mCtx.fillText(ASCII_STR[bufChar[idx]], colIdx * cellW, row * cellH);
             idx = nextIdx[idx];
+          }
+        }
+
+        // --- B2. Aura Lembut & Bintang Kilau Shining Khusus Mode Bunga (Lily & Tulip) ---
+        if (mode === 'flower') {
+          hasPulseGlow = true;
+          const fPulse = 0.5 + 0.5 * Math.sin(elapsed * 2.8);
+          const bloomClamped = clamp(bloom, 0, 1);
+
+          function drawHeadAura(vx, vy, vz, isLily) {
+            const rx = vx * cosY + vz * sinY;
+            const rz1 = -vx * sinY + vz * cosY;
+            const ry = vy * cosP + rz1 * sinP;
+            const rz2 = -vy * sinP + rz1 * cosP;
+            const dist = CAM_DIST - rz2;
+            if (dist <= 0.5) return;
+            const invZ = 1 / dist;
+            const ax = (centerX + rx * focal * invZ) * pxScale;
+            const ay = (centerY - ry * focal * invZ) * pyScale;
+            const ar = (0.75 + 0.25 * bloomClamped + 0.12 * fPulse) * focal * invZ * pxScale;
+            const grad = pCtx.createRadialGradient(ax, ay, 0, ax, ay, ar);
+            const intensity = 0.65 + 0.35 * fPulse;
+            if (isLily) {
+              grad.addColorStop(0, 'rgba(255,232,188,' + (0.36 * intensity).toFixed(3) + ')');
+              grad.addColorStop(0.45, 'rgba(255,190,232,' + (0.24 * intensity).toFixed(3) + ')');
+              grad.addColorStop(1, 'rgba(255,180,225,0)');
+            } else {
+              grad.addColorStop(0, 'rgba(255,180,218,' + (0.34 * intensity).toFixed(3) + ')');
+              grad.addColorStop(0.48, 'rgba(255,112,174,' + (0.22 * intensity).toFixed(3) + ')');
+              grad.addColorStop(1, 'rgba(255,100,165,0)');
+            }
+            pCtx.fillStyle = grad;
+            pCtx.fillRect(ax - ar, ay - ar, ar * 2, ar * 2);
+          }
+
+          drawHeadAura(LILY_CX, LILY_CY, LILY_CZ, true);
+          drawHeadAura(TULIP_CX, TULIP_CY, TULIP_CZ, false);
+
+          const glints = bouquetMesh.glints;
+          const glScaleUnit = cellH / 11.5;
+          mCtx.textAlign = 'center';
+          mCtx.textBaseline = 'middle';
+
+          for (let g = 0; g < glints.length; g++) {
+            const gl = glints[g];
+            const vi = gl.vi;
+            const iz = pIZ[vi];
+            if (iz <= 0) continue;
+
+            const gx = pX[vi] | 0;
+            const gy = pY[vi] | 0;
+            if (gx >= 0 && gx < cols && gy >= 0 && gy < rows) {
+              if (iz * 1.035 < bufDepth[gy * cols + gx]) continue;
+            }
+
+            const rawWave = 0.5 + 0.5 * Math.sin(elapsed * gl.speed + gl.phase);
+            const tw = Math.pow(rawWave, 7);
+            if (tw < 0.08) continue;
+
+            const px = pX[vi] * cellW;
+            const py = pY[vi] * cellH;
+            const sc = gl.size * glScaleUnit;
+
+            const coreCol = gl.colorType === 2
+              ? ('rgba(255,240,168,' + tw.toFixed(2) + ')')
+              : (gl.colorType === 1
+                  ? ('rgba(255,215,242,' + tw.toFixed(2) + ')')
+                  : ('rgba(255,255,255,' + tw.toFixed(2) + ')'));
+
+            const sz = Math.round((13 + tw * 13) * sc);
+            mCtx.fillStyle = coreCol;
+            mCtx.font = 'bold ' + sz + 'px Consolas, "Courier New", monospace';
+            mCtx.fillText(tw > 0.55 ? '+' : '*', px, py);
+
+            if (tw > 0.42) {
+              const armA = (tw - 0.42) / 0.58;
+              const armDist = (8 + tw * 12) * sc;
+              mCtx.font = 'bold ' + Math.round(11 * sc) + 'px Consolas, "Courier New", monospace';
+              mCtx.fillStyle = gl.colorType === 2
+                ? ('rgba(255,224,128,' + armA.toFixed(2) + ')')
+                : ('rgba(255,242,255,' + armA.toFixed(2) + ')');
+              mCtx.fillText('-', px - armDist, py);
+              mCtx.fillText('-', px + armDist, py);
+              mCtx.fillText('|', px, py - armDist * 0.92);
+              mCtx.fillText('|', px, py + armDist * 0.92);
+
+              if (tw > 0.72) {
+                const diag = armDist * 0.62;
+                mCtx.fillText('.', px - diag, py - diag);
+                mCtx.fillText('.', px + diag, py - diag);
+                mCtx.fillText('.', px - diag, py + diag);
+                mCtx.fillText('.', px + diag, py + diag);
+              }
+            }
+
+            const sr = (14 + tw * 22) * sc * pxScale;
+            const sxp = px * pxScale;
+            const syp = py * pyScale;
+            const sGrad = pCtx.createRadialGradient(sxp, syp, 0, sxp, syp, sr);
+            if (gl.colorType === 2) {
+              sGrad.addColorStop(0, 'rgba(255,232,140,' + (tw * 0.95).toFixed(2) + ')');
+              sGrad.addColorStop(1, 'rgba(255,190,70,0)');
+            } else {
+              sGrad.addColorStop(0, 'rgba(255,255,255,' + (tw * 0.95).toFixed(2) + ')');
+              sGrad.addColorStop(0.45, 'rgba(255,195,238,' + (tw * 0.45).toFixed(2) + ')');
+              sGrad.addColorStop(1, 'rgba(255,180,230,0)');
+            }
+            pCtx.fillStyle = sGrad;
+            pCtx.fillRect(sxp - sr, syp - sr, sr * 2, sr * 2);
           }
         }
 
